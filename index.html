@@ -18,7 +18,7 @@ const FLIP=false; // eller ters bakıyorsa true yap
 const renderer=new T.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;
 const scene=new T.Scene();scene.background=new T.Color(0x9fd0f0);scene.fog=new T.Fog(0x9fd0f0,40,260);
-const cam=new T.PerspectiveCamera(70,1,.05,500);cam.rotation.order='YXZ';scene.add(cam);
+const cam=new T.PerspectiveCamera(78,1,.05,500);cam.rotation.order='YXZ';scene.add(cam);
 scene.add(new T.HemisphereLight(0xffffff,0x778899,1.1));
 const sun=new T.DirectionalLight(0xffffff,2.2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-35,right:35,top:35,bottom:-35,near:1,far:150});scene.add(sun,sun.target);
@@ -40,7 +40,7 @@ async function mkHand(key,side,col){
  root.updateMatrixWorld(true);
  const w=new T.Group(),flip=new T.Group(),inner=new T.Group();inner.add(root);flip.add(inner);w.add(flip);
  const bx=new T.Box3().setFromObject(root,true),sz=bx.getSize(new T.Vector3()),ctr=bx.getCenter(new T.Vector3());
- const m=Math.max(sz.x,sz.y,sz.z)||1,k=.55/m;
+ const m=Math.max(sz.x,sz.y,sz.z)||1,k=.85/m;
  root.position.sub(ctr).multiplyScalar(k);root.scale.setScalar(k);
  if(sz.x===Math.max(sz.x,sz.y,sz.z))inner.rotation.y=Math.PI/2;else if(sz.y===Math.max(sz.x,sz.y,sz.z))inner.rotation.x=-Math.PI/2;
  if(FLIP)flip.rotation.y=Math.PI;
@@ -48,9 +48,9 @@ async function mkHand(key,side,col){
  o.rope.frustumCulled=false;scene.add(o.rope);home(o);return o;}
 const H=await Promise.all([mkHand('BaseHandBlue',-1,0x2f6bff),mkHand('BaseHandRed',1,0xe63946)]);
 document.getElementById('msg').remove();
-function home(h){cam.add(h.m);h.m.position.set(h.side*.3,-.28,-.6);h.st='idle';h.rope.visible=false}
+function home(h){cam.add(h.m);h.m.position.set(h.side*.42,-.5,-.8);h.m.rotation.order='YXZ';h.m.rotation.set(.55,h.side*.22,-h.side*.12);h.st='idle';h.rope.visible=false}
 const tmp=new T.Vector3(),mz=new T.Vector3();
-const muzzle=(h,o)=>cam.localToWorld(o.set(h.side*.3,-.28,-.6));
+const muzzle=(h,o)=>cam.localToWorld(o.set(h.side*.42,-.5,-.8));
 function release(h,f){if(h.blk){cam.getWorldDirection(tmp);h.blk.v.addScaledVector(tmp,f);h.blk.held=false;h.blk=null}h.st='back'}
 function press(h){
  if(h.st==='idle'){scene.attach(h.m);cam.getWorldDirection(tmp);h.dir.copy(cam.position).addScaledVector(tmp,30).sub(h.m.position).normalize();h.st='out';h.dist=0;h.rope.visible=true}
