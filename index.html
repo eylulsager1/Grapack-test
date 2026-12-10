@@ -9,6 +9,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 <div class="b" id="bR" style="right:70px;bottom:110px;background:#e63946">KIRMIZI</div>
 <div class="b" id="bJ" style="right:70px;bottom:10px;background:#555">ZIPLA</div>
 <div class="b" id="bF" style="right:170px;bottom:150px;background:#c98a00">FIRLAT</div>
+<div class="b" id="bC" style="left:20px;top:20px;width:60px;height:60px;background:#444;font-size:11px">ÇEVİR</div>
 <div id="msg">Model yükleniyor…</div>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
 <script type="module">
@@ -32,15 +33,18 @@ for(let i=0;i<26;i++){const s=.8+Math.random()*1.4,a=Math.random()*6.283,d=7+Mat
 // Gerçek GrabPack elleri
 const ld=new GLTFLoader();
 async function mkHand(key,side,col){
- const gl=await ld.loadAsync('hands.glb'),root=gl.scene;
- root.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.visible=o.name.includes(key);o.frustumCulled=false}});
- const w=new T.Group(),inner=new T.Group();inner.add(root);w.add(inner);
+ const gl=await ld.loadAsync('hands.glb'),root=gl.scene,del=[];let n=0;
+ const mname=o=>((Array.isArray(o.material)?o.material[0]:o.material)||{}).name||'';
+ root.traverse(o=>{if(o.isMesh){if(mname(o).includes(key)){o.frustumCulled=false;n++}else del.push(o)}});
+ if(n>0)del.forEach(o=>o.removeFromParent());
+ root.updateMatrixWorld(true);
+ const w=new T.Group(),flip=new T.Group(),inner=new T.Group();inner.add(root);flip.add(inner);w.add(flip);
  const bx=new T.Box3().setFromObject(root,true),sz=bx.getSize(new T.Vector3()),ctr=bx.getCenter(new T.Vector3());
- root.position.sub(ctr);
- const m=Math.max(sz.x,sz.y,sz.z);root.scale.setScalar(.55/m);root.position.multiplyScalar(.55/m);
- if(sz.x===m)inner.rotation.y=Math.PI/2;else if(sz.y===m)inner.rotation.x=-Math.PI/2;
- if(FLIP)w.rotation.y=Math.PI;
- const o={side,col,m:w,st:'idle',dir:new T.Vector3(),blk:null,dist:0,rope:new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:col}))};
+ const m=Math.max(sz.x,sz.y,sz.z)||1,k=.55/m;
+ root.position.sub(ctr).multiplyScalar(k);root.scale.setScalar(k);
+ if(sz.x===Math.max(sz.x,sz.y,sz.z))inner.rotation.y=Math.PI/2;else if(sz.y===Math.max(sz.x,sz.y,sz.z))inner.rotation.x=-Math.PI/2;
+ if(FLIP)flip.rotation.y=Math.PI;
+ const o={side,col,m:w,flip,st:'idle',dir:new T.Vector3(),blk:null,dist:0,rope:new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:col}))};
  o.rope.frustumCulled=false;scene.add(o.rope);home(o);return o;}
 const H=await Promise.all([mkHand('BaseHandBlue',-1,0x2f6bff),mkHand('BaseHandRed',1,0xe63946)]);
 document.getElementById('msg').remove();
@@ -85,7 +89,7 @@ addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouc
 const end=e=>{for(const t of e.changedTouches){if(t.identifier===J.id){J.id=-1;J.x=J.y=0}if(t.identifier===Lk.id)Lk.id=-1}};
 addEventListener('touchend',end);addEventListener('touchcancel',end);
 const btn=(id,fn)=>document.getElementById(id).addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();fn()},{passive:false});
-btn('bB',()=>press(H[0]));btn('bR',()=>press(H[1]));btn('bJ',()=>jump=true);btn('bF',()=>H.forEach(h=>h.st==='held'&&release(h,28)));
+btn('bB',()=>press(H[0]));btn('bR',()=>press(H[1]));btn('bC',()=>H.forEach(h=>h.flip.rotation.y+=Math.PI));btn('bJ',()=>jump=true);btn('bF',()=>H.forEach(h=>h.st==='held'&&release(h,28)));
 const rs=()=>{renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',rs);rs();
 let last=performance.now();renderer.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000);last=t;frame(dt);renderer.render(scene,cam)});
 </script></body></html>
