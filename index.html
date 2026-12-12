@@ -10,7 +10,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 <div class="b" id="bJ" style="right:70px;bottom:10px;background:#555">ZIPLA</div>
 <div class="b" id="bF" style="right:170px;bottom:150px;background:#c98a00">FIRLAT</div>
 <div class="b" id="bC" style="left:20px;top:20px;width:60px;height:60px;background:#444;font-size:11px">ÇEVİR</div>
-<div id="msg">Model yükleniyor…</div>
+<div id="msg">Eller yükleniyor…</div>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
 <script type="module">
 import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -30,39 +30,37 @@ const cols=[0x2f6bff,0xe63946,0xffd23f,0x2ecc71,0xff8a3d,0xb06cff],blocks=[];
 for(let i=0;i<26;i++){const s=.8+Math.random()*1.4,a=Math.random()*6.283,d=7+Math.random()*28;
  const m=new T.Mesh(new T.BoxGeometry(s,s,s),new T.MeshStandardMaterial({color:cols[i%6],roughness:.6}));m.castShadow=m.receiveShadow=true;
  m.position.set(Math.cos(a)*d,s/2+Math.random()*3,Math.sin(a)*d);scene.add(m);blocks.push({m,s,v:new T.Vector3(),held:false});}
-// Gerçek GrabPack elleri
-const ld=new GLTFLoader();
-async function mkHand(key,side,col){
- const gl=await ld.loadAsync('hands.glb'),root=gl.scene,del=[];let n=0;
- const mname=o=>((Array.isArray(o.material)?o.material[0]:o.material)||{}).name||'';
- root.traverse(o=>{if(o.isMesh){if(mname(o).includes(key)){o.frustumCulled=false;n++}else del.push(o)}});
- if(n>0)del.forEach(o=>o.removeFromParent());
- root.updateMatrixWorld(true);
- const w=new T.Group(),flip=new T.Group(),inner=new T.Group();inner.add(root);flip.add(inner);w.add(flip);
- const bx=new T.Box3().setFromObject(root,true),sz=bx.getSize(new T.Vector3()),ctr=bx.getCenter(new T.Vector3());
- const m=Math.max(sz.x,sz.y,sz.z)||1,k=.85/m;
- root.position.sub(ctr).multiplyScalar(k);root.scale.setScalar(k);
- if(sz.x===Math.max(sz.x,sz.y,sz.z))inner.rotation.y=Math.PI/2;else if(sz.y===Math.max(sz.x,sz.y,sz.z))inner.rotation.x=-Math.PI/2;
- if(FLIP)flip.rotation.y=Math.PI;
- const o={side,col,m:w,flip,st:'idle',dir:new T.Vector3(),blk:null,dist:0,rope:new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:col}))};
+// Gerçek GrabPack elleri (hands.glb = sol el + kolluk; sağ el aynası)
+const ld=new GLTFLoader(),S=.34,HC=new T.Vector3(-1.14,.275,2.625);
+async function mkHand(side,col){
+ const gl=await ld.loadAsync('hands.glb'),root=gl.scene;let hm=null;
+ root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material&&o.material.name==='Material_10.001')hm=o}});
+ if(side>0&&hm){hm.material=hm.material.clone();hm.material.map=null;hm.material.color.set(0xd62839)}
+ const tilt=new T.Group(),unit=new T.Group(),A=new T.Group(),Hh=new T.Group();
+ root.position.copy(HC).negate();A.add(root);unit.add(A,Hh);
+ unit.rotation.y=Math.PI;unit.scale.setScalar(S);tilt.add(unit);
+ tilt.position.set(side*.5,-.34,-.8);tilt.rotation.z=-side*.28;tilt.scale.x=side>0?-1:1;
+ cam.add(tilt);tilt.updateMatrixWorld(true);if(hm)Hh.attach(hm);
+ const o={side,col,m:Hh,unit,st:'idle',dir:new T.Vector3(),blk:null,dist:0,rope:new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:col}))};
  o.rope.frustumCulled=false;scene.add(o.rope);home(o);return o;}
-const H=await Promise.all([mkHand('BaseHandBlue',-1,0x2f6bff),mkHand('BaseHandRed',1,0xe63946)]);
+const H=await Promise.all([mkHand(-1,0x2f6bff),mkHand(1,0xe63946)]);
 document.getElementById('msg').remove();
-function home(h){cam.add(h.m);h.m.position.set(h.side*.42,-.5,-.8);h.m.rotation.order='YXZ';h.m.rotation.set(.55,h.side*.22,-h.side*.12);h.st='idle';h.rope.visible=false}
+function home(h){h.unit.add(h.m);h.m.position.set(0,0,0);h.m.quaternion.identity();h.m.scale.set(1,1,1);h.st='idle';h.rope.visible=false}
 const tmp=new T.Vector3(),mz=new T.Vector3();
-const muzzle=(h,o)=>cam.localToWorld(o.set(h.side*.42,-.5,-.8));
+const muzzle=(h,o)=>cam.localToWorld(o.set(h.side*.5,-.34,-.8));
+const aim=(h,d)=>{h.m.lookAt(h.m.position.clone().sub(d));h.m.rotateX(-Math.PI/2)};
 function release(h,f){if(h.blk){cam.getWorldDirection(tmp);h.blk.v.addScaledVector(tmp,f);h.blk.held=false;h.blk=null}h.st='back'}
 function press(h){
  if(h.st==='idle'){scene.attach(h.m);cam.getWorldDirection(tmp);h.dir.copy(cam.position).addScaledVector(tmp,30).sub(h.m.position).normalize();h.st='out';h.dist=0;h.rope.visible=true}
  else if(h.st==='out'||h.st==='held')release(h,4)}
 function updHand(h,dt){
  if(h.st==='idle')return;const p=h.m.position;muzzle(h,mz);
- if(h.st==='out'){const s=70*dt;p.addScaledVector(h.dir,s);h.dist+=s;h.m.lookAt(p.clone().sub(h.dir));
+ if(h.st==='out'){const s=70*dt;p.addScaledVector(h.dir,s);h.dist+=s;aim(h,h.dir);
   for(const b of blocks){const q=b.m.position,hs=b.s/2+.15;if(!b.held&&Math.abs(p.x-q.x)<hs&&Math.abs(p.y-q.y)<hs&&Math.abs(p.z-q.z)<hs){b.held=true;h.blk=b;h.st='held';break}}
   if(h.dist>45||p.y<.05)h.st='back'}
  if(h.st==='held'){const b=h.blk;cam.getWorldDirection(tmp);
   b.v.copy(cam.position).addScaledVector(tmp,2.2+b.s*.7).sub(b.m.position).multiplyScalar(10);if(b.v.length()>35)b.v.setLength(35);
-  const dn=mz.clone().sub(b.m.position).normalize();p.copy(b.m.position).addScaledVector(dn,b.s/2+.05);h.m.lookAt(p.clone().add(dn))}
+  const dn=mz.clone().sub(b.m.position).normalize();p.copy(b.m.position).addScaledVector(dn,b.s/2+.05);aim(h,dn.clone().negate())}
  else if(h.st==='back'){const d=mz.clone().sub(p),s=90*dt;if(d.length()<s+.3){home(h);return}p.addScaledVector(d.normalize(),s)}
  const a=h.rope.geometry.attributes.position;a.setXYZ(0,mz.x,mz.y,mz.z);a.setXYZ(1,p.x,p.y,p.z);a.needsUpdate=true}
 const P={pos:new T.Vector3(),vy:0,yaw:0,pitch:0},J={id:-1,x0:0,y0:0,x:0,y:0},Lk={id:-1,x:0,y:0};let jump=false;
@@ -89,7 +87,7 @@ addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouc
 const end=e=>{for(const t of e.changedTouches){if(t.identifier===J.id){J.id=-1;J.x=J.y=0}if(t.identifier===Lk.id)Lk.id=-1}};
 addEventListener('touchend',end);addEventListener('touchcancel',end);
 const btn=(id,fn)=>document.getElementById(id).addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();fn()},{passive:false});
-btn('bB',()=>press(H[0]));btn('bR',()=>press(H[1]));btn('bC',()=>H.forEach(h=>h.flip.rotation.y+=Math.PI));btn('bJ',()=>jump=true);btn('bF',()=>H.forEach(h=>h.st==='held'&&release(h,28)));
+btn('bB',()=>press(H[0]));btn('bR',()=>press(H[1]));btn('bC',()=>H.forEach(h=>h.unit.rotation.y+=Math.PI));btn('bJ',()=>jump=true);btn('bF',()=>H.forEach(h=>h.st==='held'&&release(h,28)));
 const rs=()=>{renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',rs);rs();
 let last=performance.now();renderer.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000);last=t;frame(dt);renderer.render(scene,cam)});
 </script></body></html>
