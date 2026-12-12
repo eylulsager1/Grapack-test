@@ -31,15 +31,15 @@ for(let i=0;i<26;i++){const s=.8+Math.random()*1.4,a=Math.random()*6.283,d=7+Mat
  const m=new T.Mesh(new T.BoxGeometry(s,s,s),new T.MeshStandardMaterial({color:cols[i%6],roughness:.6}));m.castShadow=m.receiveShadow=true;
  m.position.set(Math.cos(a)*d,s/2+Math.random()*3,Math.sin(a)*d);scene.add(m);blocks.push({m,s,v:new T.Vector3(),held:false});}
 // Gerçek GrabPack elleri (hands.glb = sol el + kolluk; sağ el aynası)
-const ld=new GLTFLoader(),S=.34,HC=new T.Vector3(-1.14,.275,2.625);
+const ld=new GLTFLoader(),S=.44,HC=new T.Vector3(-1.14,.275,2.625);
 async function mkHand(side,col){
  const gl=await ld.loadAsync('hands.glb'),root=gl.scene;let hm=null;
  root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material&&o.material.name==='Material_10.001')hm=o}});
  if(side>0&&hm){hm.material=hm.material.clone();hm.material.map=null;hm.material.color.set(0xd62839)}
  const tilt=new T.Group(),unit=new T.Group(),A=new T.Group(),Hh=new T.Group();
  root.position.copy(HC).negate();A.add(root);unit.add(A,Hh);
- unit.rotation.y=Math.PI;unit.scale.setScalar(S);tilt.add(unit);
- tilt.position.set(side*.5,-.34,-.8);tilt.rotation.z=-side*.28;tilt.scale.x=side>0?-1:1;
+ unit.rotation.y=-Math.PI/2;unit.scale.setScalar(S);tilt.add(unit);
+ tilt.position.set(side*.52,-.34,-.8);tilt.rotation.order='YXZ';tilt.rotation.set(.1,side*.5,0);tilt.scale.x=side>0?-1:1;
  cam.add(tilt);tilt.updateMatrixWorld(true);if(hm)Hh.attach(hm);
  const o={side,col,m:Hh,unit,st:'idle',dir:new T.Vector3(),blk:null,dist:0,rope:new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:col}))};
  o.rope.frustumCulled=false;scene.add(o.rope);home(o);return o;}
@@ -47,7 +47,7 @@ const H=await Promise.all([mkHand(-1,0x2f6bff),mkHand(1,0xe63946)]);
 document.getElementById('msg').remove();
 function home(h){h.unit.add(h.m);h.m.position.set(0,0,0);h.m.quaternion.identity();h.m.scale.set(1,1,1);h.st='idle';h.rope.visible=false}
 const tmp=new T.Vector3(),mz=new T.Vector3();
-const muzzle=(h,o)=>cam.localToWorld(o.set(h.side*.5,-.34,-.8));
+const muzzle=(h,o)=>cam.localToWorld(o.set(h.side*.52,-.34,-.8));
 const aim=(h,d)=>{h.m.lookAt(h.m.position.clone().sub(d));h.m.rotateX(-Math.PI/2)};
 function release(h,f){if(h.blk){cam.getWorldDirection(tmp);h.blk.v.addScaledVector(tmp,f);h.blk.held=false;h.blk=null}h.st='back'}
 function press(h){
