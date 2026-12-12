@@ -39,7 +39,7 @@ async function mkHand(side,col){
  const tilt=new T.Group(),unit=new T.Group(),A=new T.Group(),Hh=new T.Group();
  root.position.copy(HC).negate();A.add(root);unit.add(A,Hh);
  unit.rotation.y=-Math.PI/2;unit.scale.setScalar(S);tilt.add(unit);
- tilt.position.set(side*.48,-.42,-.85);tilt.rotation.order='YXZ';tilt.rotation.set(.1,side*.45,0);tilt.scale.x=side>0?-1:1;
+ tilt.position.set(side*.48,-.42,-.85);tilt.rotation.order='YXZ';tilt.rotation.set(.04,side*.16,0);tilt.scale.x=side>0?-1:1;
  cam.add(tilt);tilt.updateMatrixWorld(true);if(hm)Hh.attach(hm);
  const o={side,col,m:Hh,unit,st:'idle',dir:new T.Vector3(),blk:null,dist:0,rope:new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:col}))};
  o.rope.frustumCulled=false;scene.add(o.rope);home(o);return o;}
